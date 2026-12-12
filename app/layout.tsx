@@ -1,7 +1,8 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
-import '@/components/client/users/user-table-links.css'
+import '@/components/presentation/users/user-table-links.css'
+import { PerformanceMonitor } from '@/components/client/performance-monitor'
 
 export const metadata: Metadata = {
   title: 'Chefu Technologies — User Management',
@@ -39,6 +40,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         {children}
+        <PerformanceMonitor />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

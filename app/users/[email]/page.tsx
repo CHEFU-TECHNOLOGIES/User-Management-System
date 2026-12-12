@@ -1,4 +1,4 @@
-import { AdminDashboard } from "@/components/client/dashboard/admin-dashboard";
+import { AdminWorkspace } from "@/components/server/admin-workspace";
 import { notFound } from "next/navigation";
 
 export default async function UserPage({ params }: { params: Promise<{ email: string }> }) {
@@ -9,5 +9,5 @@ export default async function UserPage({ params }: { params: Promise<{ email: st
   } catch {
     notFound();
   }
-  return <AdminDashboard userEmail={accountEmail} />;
+  return <AdminWorkspace userEmail={accountEmail} />;
 }

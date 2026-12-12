@@ -8,6 +8,7 @@ export interface PersistentCache {
     version: string,
   ): Promise<void>;
   invalidate(account?: string, path?: string): Promise<void>;
+  invalidateMatching?(account: string, prefixes: string[]): Promise<void>;
 }
 
 // Data and invalidation versions share transactions so late responses from
@@ -23,14 +24,16 @@ export class IndexedDbCache implements PersistentCache {
           return;
         }
         try {
-          const request = indexedDB.open("chefu-admin-cache-v1", 1);
+          const request = indexedDB.open("chefu-admin-cache-v1", 2);
           request.onupgradeneeded = () => {
-            request.result.createObjectStore("entries", {
-              keyPath: ["account", "path"],
-            });
-            request.result.createObjectStore("versions", {
-              keyPath: "account",
-            });
+            const entries = request.result.objectStoreNames.contains("entries")
+              ? request.transaction!.objectStore("entries")
+              : request.result.createObjectStore("entries", { keyPath: ["account", "path"] });
+            if (!entries.indexNames.contains("byAge")) entries.createIndex("byAge", ["account", "savedAt"]);
+            // Old entries had no timestamp and cannot satisfy the freshness policy.
+            entries.clear();
+            if (!request.result.objectStoreNames.contains("versions"))
+              request.result.createObjectStore("versions", { keyPath: "account" });
           };
           request.onerror = () => resolve(null);
           request.onblocked = () => resolve(null);
@@ -81,8 +84,23 @@ export class IndexedDbCache implements PersistentCache {
           if (
             `${global.result?.version || 0}:${local.result?.version || 0}` ===
             version
-          )
-            tx.objectStore("entries").put({ account, path, value });
+          ) {
+            const entries = tx.objectStore("entries");
+            entries.put({ account, path, value, savedAt: Date.now() });
+            const range = IDBKeyRange.bound([account, 0], [account, Number.MAX_SAFE_INTEGER]);
+            const ageIndex = entries.index("byAge");
+            const count = ageIndex.count(range);
+            count.onsuccess = () => {
+              let excess = count.result - 128;
+              if (excess <= 0) return;
+              const cursor = ageIndex.openKeyCursor(range);
+              cursor.onsuccess = () => {
+                if (!cursor.result || excess-- <= 0) return;
+                entries.delete(cursor.result.primaryKey);
+                cursor.result.continue();
+              };
+            };
+          }
         };
         tx.oncomplete = () => resolve();
         tx.onerror = tx.onabort = () => resolve();
@@ -92,7 +110,13 @@ export class IndexedDbCache implements PersistentCache {
     }
   }
 
+  async invalidateMatching(account: string, prefixes: string[]) {
+    return this.invalidateEntries(account, undefined, prefixes);
+  }
   async invalidate(account?: string, path?: string) {
+    return this.invalidateEntries(account, path);
+  }
+  private async invalidateEntries(account?: string, path?: string, prefixes?: string[]) {
     try {
       const db = await this.open();
       if (!db) return;
@@ -114,7 +138,8 @@ export class IndexedDbCache implements PersistentCache {
           );
           cursor.onsuccess = () => {
             if (!cursor.result) return;
-            entries.delete(cursor.result.primaryKey);
+            const key = cursor.result.primaryKey as [string, string];
+            if (!prefixes || prefixes.some((prefix) => key[1].startsWith(prefix))) entries.delete(key);
             cursor.result.continue();
           };
         }

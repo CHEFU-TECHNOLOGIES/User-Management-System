@@ -1,0 +1,203 @@
+.confirmation-dialog {
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 28px;
+    width: min(460px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    box-shadow: 0 24px 80px #10162440;
+}
+.confirmation-dialog::backdrop {
+    background: #10162480;
+}
+.confirmation-dialog h2 {
+    font-size: 19px;
+    letter-spacing: -0.4px;
+    margin: 16px 0 8px;
+}
+.confirmation-dialog p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--muted-ink);
+    overflow-wrap: anywhere;
+}
+.dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--primary);
+}
+.dialog-icon-danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+.dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+.confirmation-dialog .dialog-actions {
+    justify-content: flex-end;
+}
+.field-label {
+    display: grid;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--ink);
+}
+.field-label small {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.6;
+    color: var(--muted-ink);
+}
+.field-label input,
+.field-label textarea,
+.field-label select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    font-weight: 400;
+}
+input[type="checkbox"] {
+    accent-color: #5d48c8;
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+}
+.access-screen {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--background);
+}
+.access-panel {
+    width: min(100%, 440px);
+    padding: 36px;
+}
+.access-panel h1 {
+    margin: 20px 0 8px;
+    font-size: 24px;
+    letter-spacing: -0.7px;
+}
+.access-panel p {
+    color: var(--muted-ink);
+    line-height: 1.8;
+    font-size: 13px;
+}
+.settings-panel {
+    padding: 28px;
+    max-width: 800px;
+}
+.settings-panel h2 {
+    margin: 0;
+    font-size: 18px;
+}
+.settings-panel p {
+    font-size: 13px;
+    color: var(--muted-ink);
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+.spin {
+    animation: spin 1s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (pointer: coarse) {
+    .button,
+    .icon-button,
+    .notice-close,
+    .page-button {
+        min-height: 44px;
+    }
+    .icon-button {
+        min-width: 44px;
+    }
+}
+
+.settings-stack {
+    display: grid;
+    gap: 20px;
+    max-width: 800px;
+}
+.settings-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 0 4px;
+}
+.settings-identity b {
+    font-size: 14px;
+    font-weight: 600;
+}
+.settings-identity p {
+    margin: 4px 0;
+}
+.theme-choice {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 380px;
+    background: var(--subtle);
+    color: var(--ink);
+    border: 1px solid var(--panel-border);
+    border-radius: 7px;
+    padding: 16px;
+    text-align: left;
+}
+.theme-choice > span {
+    display: grid;
+    gap: 3px;
+}
+.theme-choice b {
+    font-size: 13px;
+    font-weight: 550;
+}
+.theme-choice small {
+    font-size: 11px;
+    color: var(--muted-ink);
+}
+.theme-choice .switch-track {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    width: 34px;
+    height: 20px;
+    border-radius: 20px;
+    padding: 3px;
+    background: var(--muted-ink);
+}
+.switch-track i {
+    display: block;
+    height: 14px;
+    width: 14px;
+    background: var(--panel);
+    border-radius: 50%;
+}
+.theme-choice .switch-on {
+    background: var(--primary);
+    justify-content: flex-end;
+}
+
+@media(pointer:coarse) { .select-button,.table-search,select,.mobile-sort button { min-height:44px; } }
+@media(max-width:650px) and (pointer:coarse) { input:not([type=checkbox]),textarea,select,.table-search input { font-size:16px; } }
+
+@media(pointer:coarse) { .field-label input:not([type=checkbox]),.field-label select,.user-controls .button,.user-controls select,.detail-copy-id,.nav-item,.active-filter-row button { min-height:44px; }.app-form-fields label:has(input[type=checkbox]) { min-height:44px; display:flex; align-items:center; gap:8px; } }

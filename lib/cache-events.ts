@@ -2,6 +2,7 @@ export type CacheEvent = {
   kind: "data" | "session";
   account: string | null;
   path?: string;
+  prefixes?: string[];
 };
 const name = "chefu-admin-cache-v1";
 const listeners = new Set<(event: CacheEvent) => void>();
@@ -14,7 +15,8 @@ function receive(value: unknown) {
     !event ||
     !["data", "session"].includes(event.kind) ||
     (event.account !== null && typeof event.account !== "string") ||
-    (event.path !== undefined && typeof event.path !== "string")
+    (event.path !== undefined && typeof event.path !== "string") ||
+    (event.prefixes !== undefined && (!Array.isArray(event.prefixes) || event.prefixes.length > 16 || event.prefixes.some((value) => typeof value !== "string")))
   )
     return;
   for (const listener of listeners) listener(event);

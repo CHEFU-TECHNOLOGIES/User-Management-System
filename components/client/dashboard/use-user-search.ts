@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 
 const normalize = (value: string) => value.trim().toLowerCase();

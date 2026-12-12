@@ -138,3 +138,25 @@ test("data invalidated by another tab is reloaded after its memory is dropped", 
   second.dropMemory();
   assert.equal(await second.read("/users", async () => "updated"), "updated");
 });
+
+test("a list row previews details only within the same verified identity and maximum age", async () => {
+  let now = Date.now();
+  const cache = new AccountCache(storage(), () => now);
+  cache.activate("a");
+  await cache.read("/users", async () => ({ users: [{ email: "alex@example.test", name: "Alex" }] }));
+  assert.equal(cache.userPreview("alex@example.test").name, "Alex");
+  now += 300_001;
+  assert.equal(cache.userPreview("alex@example.test"), undefined);
+  cache.activate("b");
+  assert.equal(cache.userPreview("alex@example.test"), undefined);
+});
+
+test("a completed mutation for a previous account does not invalidate the current account", async () => {
+  const cache = new AccountCache(storage());
+  cache.activate("a");
+  await cache.read("/users", async () => "a");
+  cache.activate("b");
+  await cache.read("/users", async () => "b");
+  await cache.invalidateResources(["/users"], "a");
+  assert.equal(await cache.read("/users", async () => "unexpected"), "b");
+});

@@ -1,5 +1,5 @@
-import { AdminDashboard } from "@/components/client/dashboard/admin-dashboard";
+import { AdminWorkspace } from "@/components/server/admin-workspace";
 
 export default function Page() {
-  return <AdminDashboard />;
+  return <AdminWorkspace />;
 }

@@ -1,0 +1,31 @@
+/* Shared scale: 4 / 8 / 12 / 16 / 24 / 32 / 48. No external font request. */
+:root {
+  color-scheme:light; --background:#f6f7f9; --foreground:#202433;
+  --panel:#fff; --panel-border:#e1e4eb; --subtle:#f5f6f9; --ink:#202433;
+  --muted-ink:#60697a; --primary:#5d48c8; --accent:#f0edfc; --accent-ink:#543bb4;
+  --sidebar:#fafbfc; --sidebar-border:#e1e4eb; --table-line:#e9ebf0;
+  --success:#176448; --success-bg:#eaf5ef; --warning:#805209; --warning-bg:#fff5df;
+  --danger:#aa3044; --danger-bg:#fff0f2; --radius:8px;
+}
+.theme-dark {
+  color-scheme:dark; --background:#14171e; --foreground:#edf0f5; --panel:#1c2029;
+  --panel-border:#353b48; --subtle:#242a35; --ink:#edf0f5; --muted-ink:#abb4c5;
+  --primary:#b6a6ff; --accent:#302947; --accent-ink:#d0c5ff;
+  --sidebar:#181c24; --sidebar-border:#353b48; --table-line:#303643;
+  --success:#9bdcbb; --success-bg:#203b31; --warning:#eed08d; --warning-bg:#3d3320;
+  --danger:#ffb3c0; --danger-bg:#422631;
+}
+* { box-sizing:border-box; scrollbar-width:thin; scrollbar-color:#a4adbd transparent; }
+html { min-height:100%; background:var(--background); scroll-padding-top:90px; }
+body { margin:0; color:var(--ink); background:var(--background); font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+html:has(.theme-dark),body:has(.theme-dark) { background:#14171e; color-scheme:dark; }
+button,input,select,textarea { font:inherit; }
+button { color:inherit; cursor:pointer; }
+a { color:var(--primary); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+button,input,select,textarea,a { -webkit-tap-highlight-color:transparent; }
+button:disabled,input:disabled,select:disabled,textarea:disabled { cursor:not-allowed; opacity:.55; }
+button, a, input, select, textarea { transition:background-color .14s, border-color .14s, box-shadow .14s; }
+::selection { background:#dcd4ff; color:#27213b; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }

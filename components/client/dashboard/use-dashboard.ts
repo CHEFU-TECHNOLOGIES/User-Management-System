@@ -1,6 +1,6 @@
-"use client";
-
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useAdminQuery } from "./use-admin-query";
+import { getAdminSession, getServerAdminSession, setAdminSession, subscribeAdminSession } from "@/lib/admin-session";
 import {
   adminApi,
   errorMessage,
@@ -8,45 +8,40 @@ import {
   invalidateAdminReads,
   type AdminAccount,
   type Summary,
+  retryAdminSession,
 } from "@/lib/admin-api";
 
 export function useDashboard(includeSummary = true) {
-  const [account, setAccount] = useState<AdminAccount | null>(null);
-  const [summary, setSummary] = useState<Summary | null>(null);
+  const account = useSyncExternalStore(subscribeAdminSession, getAdminSession, getServerAdminSession);
   const [access, setAccess] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState("");
-  const [summaryError, setSummaryError] = useState("");
   const [sessionLoading, setSessionLoading] = useState(true);
-  const [summaryLoading, setSummaryLoading] = useState(false);
   const [days, setDays] = useState(30);
   const [revision, setRevision] = useState(0);
   const changeDays = useCallback((value: number) => {
     if (value === days) return;
-    setSummary(null);
     setDays(value);
   }, [days]);
   const reload = useCallback(async () => {
     setSessionLoading(true);
+    if (!account) retryAdminSession();
     await invalidateAdminReads();
     setRevision((value) => value + 1);
-  }, []);
+  }, [account]);
   const refreshData = useCallback(() => {
     setRevision((value) => value + 1);
   }, []);
   const handleAccess = useCallback((error: unknown) => {
     if (!isAccessError(error)) return;
     setAccess(error.status);
-    setAccount(null);
-    setSummary(null);
+    setAdminSession(null);
   }, []);
 
   useEffect(() => {
-    const clear = () => {
-      setAccount(null);
-      setSummary(null);
-      setAccess(401);
+    const clear = (event: Event) => {
+      setAdminSession(null);
+      setAccess((event as CustomEvent<number>).detail === 403 ? 403 : 401);
       setSessionLoading(false);
-      setSummaryLoading(false);
     };
     window.addEventListener("chefu-admin-session-cleared", clear);
     return () => window.removeEventListener("chefu-admin-session-cleared", clear);
@@ -60,8 +55,8 @@ export function useDashboard(includeSummary = true) {
     setSessionError("");
     void adminApi<AdminAccount>("/session", { signal: controller.signal })
       .then((data) => {
-        if (controller.signal.aborted) return;
-        setAccount(data);
+        // An intervening logout/401 must win over a cached promise callback.
+        if (controller.signal.aborted || getAdminSession() !== data) return;
         setAccess(null);
       })
       .catch((error) => {
@@ -75,32 +70,16 @@ export function useDashboard(includeSummary = true) {
     return () => controller.abort();
   }, [revision, handleAccess]);
 
-  useEffect(() => {
-    if (!includeSummary || !account) return;
-    const controller = new AbortController();
-    setSummaryLoading(true);
-    setSummaryError("");
-    void adminApi<Summary>(`/summary?days=${days}`, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setSummary(data);
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        handleAccess(error);
-        setSummaryError(errorMessage(error));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSummaryLoading(false);
-      });
-    return () => controller.abort();
-  }, [account?.uid, days, revision, includeSummary, handleAccess]);
+  const summaryQuery = useAdminQuery<Summary>(includeSummary && account ? `/summary?days=${days}` : null, handleAccess, revision);
+  const summary = summaryQuery.data || null;
 
   return {
     account,
     summary,
     access,
-    error: sessionError || (includeSummary ? summaryError : ""),
-    loading: sessionLoading || (includeSummary && summaryLoading),
+    error: sessionError || (summaryQuery.error ? errorMessage(summaryQuery.error) : ""),
+    loading: sessionLoading || summaryQuery.loading || summaryQuery.fetching,
+    checkingSession: sessionLoading && !account && !access,
     days,
     setDays: changeDays,
     reload,

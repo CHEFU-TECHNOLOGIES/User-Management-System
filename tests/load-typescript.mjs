@@ -16,7 +16,11 @@ export function loadTypeScript(url, globals = {}, modules = new Map()) {
     module,
     exports: module.exports,
     AbortController,
+    AbortSignal,
     DOMException,
+    performance,
+    setTimeout,
+    clearTimeout,
     URL,
     URLSearchParams,
     require: (name) =>
