@@ -1,4 +1,4 @@
-import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
+import { AdminDashboard } from "@/components/client/dashboard/admin-dashboard";
 import { notFound } from "next/navigation";
 
 export default async function UserPage({ params }: { params: Promise<{ email: string }> }) {

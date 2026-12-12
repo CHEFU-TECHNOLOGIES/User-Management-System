@@ -11,9 +11,9 @@
     "prefix": ""
   },
   "aliases": {
-    "components": "@/components",
+    "components": "@/components/client",
     "utils": "@/lib/utils",
-    "ui": "@/components/ui",
+    "ui": "@/components/client/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },

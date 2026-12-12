@@ -1,3 +1,5 @@
+"use client";
+
 import { Check, Fingerprint, Globe2, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { type UserDetail } from "@/lib/admin-api";
 import { UserCountry } from "../dashboard/user-country";

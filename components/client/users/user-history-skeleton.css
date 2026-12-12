@@ -1,0 +1,19 @@
+.history-skeleton-line {
+    display: block;
+    height: 11px;
+    max-width: 100%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, var(--subtle) 25%, var(--panel-border) 50%, var(--subtle) 75%);
+    background-size: 200% 100%;
+    animation: history-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+.history-skeleton-title { width: 210px; height: 14px; }
+.history-skeleton-badge { width: 65px; height: 23px; }
+.history-skeleton-actor { width: 165px; margin: 9px 0; }
+.history-skeleton-time { width: 125px; height: 10px; }
+@keyframes history-skeleton-shimmer {
+    to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .history-skeleton-line { animation: none; }
+}

@@ -13,9 +13,11 @@ import { RoleDistribution } from "./role-distribution";
 import { UserDirectory } from "./user-directory";
 import { AuditLog } from "./audit-log";
 import { useDashboard } from "./use-dashboard";
+import { SessionSkeleton } from "./session-skeleton";
+import { UserDetailSkeleton } from "../users/user-detail-skeleton";
 import { AppsSection } from "../apps/apps-section";
 
-const UserDetailPage = dynamic(() => import("../users/user-detail-page").then((module) => module.UserDetailPage));
+const UserDetailPage = dynamic(() => import("../users/user-detail-page").then((module) => module.UserDetailPage), { loading: () => <UserDetailSkeleton /> });
 
 export function AdminDashboard({ userEmail }: { userEmail?: string }) {
     const dashboard = useDashboard(!userEmail);
@@ -57,9 +59,7 @@ export function AdminDashboard({ userEmail }: { userEmail?: string }) {
                 <section className="panel access-panel">
                     <h1>CT User Management</h1>
                     {loading ? (
-                        <p role="status">
-                            Checking your administrator session…
-                        </p>
+                        <SessionSkeleton />
                     ) : (
                         <>
                             <p role={error ? "alert" : undefined}>
@@ -155,14 +155,15 @@ export function AdminDashboard({ userEmail }: { userEmail?: string }) {
                     {userEmail && <UserDetailPage email={userEmail} account={account} onAccessError={handleAccess} notify={notify} />}
                     {!userEmail && showAnalytics && (
                         <>
-                            <DashboardMetrics summary={summary} />
+                            <DashboardMetrics summary={summary} loading={loading} />
                             <section className="analytics-grid">
                                 <UserGrowthChart
+                                    loading={loading}
                                     summary={summary}
                                     days={dashboard.days}
                                     onRangeChange={dashboard.setDays}
                                 />
-                                <RoleDistribution summary={summary} />
+                                <RoleDistribution summary={summary} loading={loading} />
                             </section>
                         </>
                     )}

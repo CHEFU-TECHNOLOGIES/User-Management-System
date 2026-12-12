@@ -1,15 +1,22 @@
+"use client";
+
 import { CalendarDays } from "lucide-react";
 import { formatNumber, type Summary } from "@/lib/admin-api";
 
+import { UserGrowthChartSkeleton } from "./user-growth-chart-skeleton";
+
 export function UserGrowthChart({
   summary,
+  loading = false,
   days,
   onRangeChange,
 }: {
   summary: Summary | null;
+  loading?: boolean;
   days: number;
   onRangeChange: (days: number) => void;
 }) {
+  if (loading) return <UserGrowthChartSkeleton />;
   const points = summary?.growth || [];
   const max = Math.max(1, ...points.map((point) => point.count));
   const path = points

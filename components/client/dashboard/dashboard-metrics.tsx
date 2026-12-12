@@ -1,6 +1,11 @@
+"use client";
+
 import { formatNumber, type Summary } from "@/lib/admin-api";
 
-export function DashboardMetrics({ summary }: { summary: Summary | null }) {
+import { DashboardMetricsSkeleton } from "./dashboard-metrics-skeleton";
+
+export function DashboardMetrics({ summary, loading = false }: { summary: Summary | null; loading?: boolean }) {
+    if (loading) return <DashboardMetricsSkeleton />;
     const metrics = [
         {
             label: "Total accounts",

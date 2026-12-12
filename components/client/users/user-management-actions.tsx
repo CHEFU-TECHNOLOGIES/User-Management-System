@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLoadingSkeleton } from "../ui/action-loading-skeleton";
+
 import { useState } from "react";
 import { LogOut, Shield, ShieldAlert } from "lucide-react";
 import { adminApi, errorMessage, type UserChange, type UserDetail } from "@/lib/admin-api";
@@ -84,7 +86,7 @@ export function UserManagementActions({ user, currentUid, onUpdated, onAccessErr
         <p>{pending.description}</p>
         <p>This action is recorded in management history.</p>
         <div className="detail-button-row">
-          <button className="button button-primary" disabled={busy} onClick={() => void apply()}>{busy ? "Applying…" : "Confirm change"}</button>
+          <button className="button button-primary" disabled={busy} onClick={() => void apply()}>{busy ? <ActionLoadingSkeleton label="Applying account change" /> : "Confirm change"}</button>
           <button className="button button-secondary" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
         </div>
       </div>}

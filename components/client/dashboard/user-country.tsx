@@ -1,3 +1,5 @@
+"use client";
+
 import type { ManagedUser } from "@/lib/admin-api";
 
 export function countryLabel(country: ManagedUser["country"]) {

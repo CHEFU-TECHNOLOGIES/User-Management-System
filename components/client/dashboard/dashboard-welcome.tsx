@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLoadingSkeleton } from "../ui/action-loading-skeleton";
+
 import { ArrowRight, RefreshCw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatNumber, type AdminAccount, type Summary } from "@/lib/admin-api";
@@ -60,7 +62,7 @@ export function DashboardWelcome({
                             size={15}
                             className={loading ? "spin" : ""}
                         />
-                        {loading ? "Refreshing…" : "Refresh"}
+                        {loading ? <ActionLoadingSkeleton label="Refreshing dashboard" /> : "Refresh"}
                     </button>
                 </div>
             </div>

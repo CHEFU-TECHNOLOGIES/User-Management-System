@@ -1,3 +1,5 @@
+"use client";
+
 export function AuditLogSkeleton() {
     return (
         <tr>

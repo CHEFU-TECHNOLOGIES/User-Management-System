@@ -1,6 +1,11 @@
+"use client";
+
 import { formatNumber, type Summary } from "@/lib/admin-api";
 
-export function RoleDistribution({ summary }: { summary: Summary | null }) {
+import { RoleDistributionSkeleton } from "./role-distribution-skeleton";
+
+export function RoleDistribution({ summary, loading = false }: { summary: Summary | null; loading?: boolean }) {
+  if (loading) return <RoleDistributionSkeleton />;
   const total = summary?.total || 0;
   const percent = total ? (summary!.admins / total) * 100 : 0;
   return (

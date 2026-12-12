@@ -10,6 +10,7 @@ import {
   type UserPage,
 } from "@/lib/admin-api";
 import { downloadCsv } from "@/lib/csv";
+import { UsersTableSkeleton } from "./users-table-skeleton";
 import { UsersTable } from "./users-table";
 import { countryLabel } from "./user-country";
 
@@ -191,9 +192,7 @@ export function UserDirectory({
         </div>
       )}
       {loading ? (
-        <p className="empty-state" role="status">
-          Loading accounts…
-        </p>
+        <UsersTableSkeleton />
       ) : !error || result ? (
         <UsersTable
           people={people}

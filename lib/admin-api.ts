@@ -34,6 +34,7 @@ export type ManagedUser = {
   lastLoginAt: string | null;
 };
 export type UserDetail = Omit<ManagedUser, "gender"> & {
+  photoURL: string | null;
   phone: string | null;
   providers: string[];
   mfaEnrolled: boolean | null;
@@ -92,7 +93,8 @@ function cachePath(path: string) {
     );
   url.searchParams.sort();
   // Fetch the updated profile response once instead of reusing older pages.
-  return `${url.pathname === "/users" ? "v5:" : ""}${url.pathname}${url.search}`;
+  const version = url.pathname === "/users" ? "v5:" : url.pathname === "/users/detail" ? "v1:" : "";
+  return `${version}${url.pathname}${url.search}`;
 }
 
 subscribeCacheEvents((event) => {

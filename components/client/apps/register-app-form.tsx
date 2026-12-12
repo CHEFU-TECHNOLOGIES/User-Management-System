@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLoadingSkeleton } from "../ui/action-loading-skeleton";
+
 import { adminApi, errorMessage } from "@/lib/admin-api";
 import { applicationId } from "@/lib/application-id";
 import { splitLines } from "@/lib/apps";
@@ -144,7 +146,7 @@ export function RegisterAppForm({
                     )}
                     <div className="dialog-actions app-form-wide">
                         <button className="button button-primary" type="submit">
-                            {busy ? "Registering…" : "Register application"}
+                            {busy ? <ActionLoadingSkeleton label="Registering application" /> : "Register application"}
                         </button>
                         <button
                             className="button button-secondary"
