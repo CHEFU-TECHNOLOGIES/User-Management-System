@@ -1,0 +1,5 @@
+.user-clickable-row { cursor:pointer; transition:background .15s; }
+.user-clickable-row:hover,.user-clickable-row:focus-within { background:var(--subtle); }
+.user-name-link { color:var(--ink); font-weight:550; font-size:10.5px; text-decoration:none; }
+.user-name-link:hover { color:var(--primary); text-decoration:underline; }
+.users-table th:last-child,.users-table td:last-child { padding-right:17px; }

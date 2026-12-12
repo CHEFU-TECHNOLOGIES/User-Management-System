@@ -6,27 +6,20 @@ import {
   adminApi,
   errorMessage,
   formatNumber,
-  isAccessError,
   invalidateAdminReads,
-  type ManagedUser,
   type UserPage,
 } from "@/lib/admin-api";
 import { downloadCsv } from "@/lib/csv";
 import { UsersTable } from "./users-table";
-import { UserActionsDialog } from "./user-actions-dialog";
 import { countryLabel } from "./user-country";
 
 type Props = {
-  currentUid: string;
   revision: number;
-  onChanged: () => void;
   onAccessError: (error: unknown) => void;
   notify: (message: string) => void;
 };
 export function UserDirectory({
-  currentUid,
   revision,
-  onChanged,
   onAccessError,
   notify,
 }: Props) {
@@ -40,10 +33,7 @@ export function UserDirectory({
   const [total, setTotal] = useState<number | null>(null);
   const [cursors, setCursors] = useState<string[]>([""]);
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [actionUser, setActionUser] = useState<ManagedUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const cursor = cursors[page] || "";
@@ -65,7 +55,6 @@ export function UserDirectory({
     setError("");
     setResult(null);
     if (!cursor) setTotal(null);
-    setSelected([]);
     void adminApi<UserPage>(readPath, { signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted) {
@@ -100,54 +89,7 @@ export function UserDirectory({
       return (descending ? -1 : 1) * (aCreated - bCreated);
     });
   }, [result, status, role, sortBy, descending]);
-  const selectable = people
-    .filter((user) => user.uid && user.uid !== currentUid)
-    .map((user) => user.uid!);
-  const waiting = busy || loading || query.trim() !== search;
-  const toggleAll = () =>
-    setSelected(
-      selectable.every((uid) => selected.includes(uid)) ? [] : selectable,
-    );
-  const toggleUser = (uid: string) =>
-    setSelected((current) =>
-      current.includes(uid)
-        ? current.filter((value) => value !== uid)
-        : [...current, uid],
-    );
-
-  async function updateSelected(disabled: boolean) {
-    setBusy(true);
-    setError("");
-    let completed = 0;
-    const failures: string[] = [];
-    for (const uid of selected) {
-      try {
-        await adminApi(`/users/${encodeURIComponent(uid)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ disabled }),
-        });
-        completed++;
-      } catch (error) {
-        failures.push(errorMessage(error));
-        if (isAccessError(error)) {
-          onAccessError(error);
-          break;
-        }
-      }
-    }
-    setSelected([]);
-    setBusy(false);
-    if (failures.length)
-      setError(
-        `${completed} account(s) updated. ${failures.length} failed: ${failures[0]}`,
-      );
-    notify(
-      failures.length
-        ? `${completed} updated. ${failures.length} failed: ${failures[0]}`
-        : `${completed} account(s) ${disabled ? "suspended" : "enabled"}.`,
-    );
-    onChanged();
-  }
+  const waiting = loading || query.trim() !== search;
 
   return (
     <section className="panel directory-card" aria-busy={waiting}>
@@ -175,7 +117,6 @@ export function UserDirectory({
                 "Roles",
                 "Apps signed in to",
                 "Country",
-                "Gender",
                 "Status",
                 "Joined",
               ],
@@ -187,7 +128,6 @@ export function UserDirectory({
                   .map((app) => `${app.name}${app.enabled ? "" : " (revoked)"}`)
                   .join(", "),
                 countryLabel(person.country || null),
-                person.gender || "Not specified",
                 person.status,
                 person.createdAt || "",
               ]),
@@ -206,7 +146,6 @@ export function UserDirectory({
             aria-label="Search users by email prefix"
             placeholder="Search by email…"
             value={query}
-            disabled={busy}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
@@ -215,11 +154,7 @@ export function UserDirectory({
             className="select-button"
             aria-label="Filter status on this page"
             value={status}
-            disabled={busy}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setSelected([]);
-            }}
+            onChange={(event) => setStatus(event.target.value)}
           >
             {["All users", "Active", "Pending", "Suspended", "Unavailable"].map(
               (value) => (
@@ -231,11 +166,7 @@ export function UserDirectory({
             className="select-button"
             aria-label="Filter role on this page"
             value={role}
-            disabled={busy}
-            onChange={(event) => {
-              setRole(event.target.value);
-              setSelected([]);
-            }}
+            onChange={(event) => setRole(event.target.value)}
           >
             {["All roles", "admin", "user", "moderator", "support"].map(
               (value) => (
@@ -259,20 +190,6 @@ export function UserDirectory({
           </button>
         </div>
       )}
-      {selected.length > 0 && (
-        <div className="bulk-bar">
-          <span>{selected.length} selected</span>
-          <button disabled={waiting} onClick={() => void updateSelected(false)}>
-            Enable accounts
-          </button>
-          <button disabled={waiting} onClick={() => void updateSelected(true)}>
-            Suspend accounts
-          </button>
-          <button disabled={waiting} onClick={() => setSelected([])}>
-            Clear selection
-          </button>
-        </div>
-      )}
       {loading ? (
         <p className="empty-state" role="status">
           Loading accounts…
@@ -280,13 +197,8 @@ export function UserDirectory({
       ) : !error || result ? (
         <UsersTable
           people={people}
-          selected={selected}
-          busy={waiting}
-          currentUid={currentUid}
           sortBy={sortBy}
           descending={descending}
-          onToggleUser={toggleUser}
-          onToggleAll={toggleAll}
           onSort={(field) => {
             if (sortBy === field) {
               setDescending((value) => !value);
@@ -295,7 +207,6 @@ export function UserDirectory({
               setDescending(field === "createdAt");
             }
           }}
-          onAction={setActionUser}
         />
       ) : null}
       <div className="table-footer">
@@ -336,16 +247,6 @@ export function UserDirectory({
           </button>
         </div>
       </div>
-      {actionUser && (
-        <UserActionsDialog
-          user={actionUser}
-          currentUid={currentUid}
-          onClose={() => setActionUser(null)}
-          onChanged={onChanged}
-          onAccessError={onAccessError}
-          notify={notify}
-        />
-      )}
     </section>
   );
 }

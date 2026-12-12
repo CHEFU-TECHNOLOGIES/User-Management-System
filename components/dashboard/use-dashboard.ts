@@ -10,7 +10,7 @@ import {
   type Summary,
 } from "@/lib/admin-api";
 
-export function useDashboard() {
+export function useDashboard(includeSummary = true) {
   const [account, setAccount] = useState<AdminAccount | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [access, setAccess] = useState<number | null>(null);
@@ -59,6 +59,7 @@ export function useDashboard() {
         if (controller.signal.aborted) return;
         setAccount(account);
         setAccess(null);
+        if (!includeSummary) return;
         const summary = await adminApi<Summary>(`/summary?days=${days}`, {
           signal: controller.signal,
         });
@@ -72,7 +73,7 @@ export function useDashboard() {
       }
     })();
     return () => controller.abort();
-  }, [days, revision, handleAccess]);
+  }, [days, revision, handleAccess, includeSummary]);
 
   return {
     account,

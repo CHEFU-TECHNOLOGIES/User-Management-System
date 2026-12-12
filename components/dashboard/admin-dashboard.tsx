@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { openAccount } from "@/lib/admin-api";
@@ -14,11 +15,13 @@ import { AuditLog } from "./audit-log";
 import { useDashboard } from "./use-dashboard";
 import { AppsSection } from "../apps/apps-section";
 
-export function AdminDashboard() {
-    const dashboard = useDashboard();
+const UserDetailPage = dynamic(() => import("../users/user-detail-page").then((module) => module.UserDetailPage));
+
+export function AdminDashboard({ userEmail }: { userEmail?: string }) {
+    const dashboard = useDashboard(!userEmail);
     const { account, summary, access, error, loading, reload, handleAccess } =
         dashboard;
-    const [active, setActive] = useState("Overview");
+    const [active, setActive] = useState(userEmail ? "Users" : "Overview");
     const [auditVisited, setAuditVisited] = useState(false);
     const [auditRevision, setAuditRevision] = useState(dashboard.revision);
     const [dark, setDark] = useState(false);
@@ -27,6 +30,11 @@ export function AdminDashboard() {
     const noticeTimer = useRef<number | undefined>(undefined);
     useEffect(() => {
         setDark(localStorage.getItem("chefu-admin-theme") === "dark");
+        const section = new URLSearchParams(window.location.search).get("section");
+        if (!userEmail && section) {
+            setActive(section);
+            if (section === "Audit logs") setAuditVisited(true);
+        }
     }, []);
     useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
     const toggleTheme = () =>
@@ -97,6 +105,10 @@ export function AdminDashboard() {
                 mobileOpen={mobileOpen}
                 onNavigate={(name) => {
                     setActive(name);
+                    if (userEmail) {
+                        window.location.assign(`/?section=${encodeURIComponent(name)}`);
+                        return;
+                    }
                     if (name === "Audit logs") {
                         setAuditVisited(true);
                         setAuditRevision(dashboard.revision);
@@ -113,13 +125,14 @@ export function AdminDashboard() {
             )}
             <main className="main-area">
                 <DashboardHeader
-                    active={active}
+                    active={userEmail ? "User details" : active}
                     account={account}
                     dark={dark}
                     onOpenNavigation={() => setMobileOpen(true)}
                     onToggleTheme={toggleTheme}
                 />
                 <div className="page-content">
+                    {!userEmail && (
                     <DashboardWelcome
                         active={active}
                         account={account}
@@ -130,6 +143,7 @@ export function AdminDashboard() {
                             setActive("Users");
                         }}
                     />
+                    )}
                     {error && (
                         <div className="inline-error" role="alert">
                             {error}{" "}
@@ -138,7 +152,8 @@ export function AdminDashboard() {
                             </button>
                         </div>
                     )}
-                    {showAnalytics && (
+                    {userEmail && <UserDetailPage email={userEmail} account={account} onAccessError={handleAccess} notify={notify} />}
+                    {!userEmail && showAnalytics && (
                         <>
                             <DashboardMetrics summary={summary} />
                             <section className="analytics-grid">
@@ -151,20 +166,16 @@ export function AdminDashboard() {
                             </section>
                         </>
                     )}
-                    {active === "Roles & permissions" && (
+                    {!userEmail && active === "Roles & permissions" && (
                         <div className="notice-strip">
                             <p>
-                                Open an account’s action menu to change its
-                                role. Administrator accounts can manage all
-                                central users.
+                                View account roles and filter users by role below.
                             </p>
                         </div>
                     )}
-                    {showUsers && (
+                    {!userEmail && showUsers && (
                         <UserDirectory
-                            currentUid={account.uid}
                             revision={dashboard.revision}
-                            onChanged={dashboard.refreshData}
                             onAccessError={handleAccess}
                             notify={notify}
                         />

@@ -6,7 +6,7 @@ export function csvCell(value: string) {
       : value;
   return `"${safe.replace(/"/g, '""')}"`;
 }
-export function downloadCsv(rows: string[][]) {
+export function downloadCsv(rows: string[][], filename = "chefu-users-page.csv") {
   const blob = new Blob(
     ["\uFEFF", rows.map((row) => row.map(csvCell).join(",")).join("\r\n")],
     { type: "text/csv;charset=utf-8" },
@@ -14,7 +14,7 @@ export function downloadCsv(rows: string[][]) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "chefu-users-page.csv";
+  anchor.download = filename;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

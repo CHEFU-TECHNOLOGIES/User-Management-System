@@ -33,6 +33,16 @@ export type ManagedUser = {
   createdAt: string | null;
   lastLoginAt: string | null;
 };
+export type UserDetail = Omit<ManagedUser, "gender"> & {
+  phone: string | null;
+  providers: string[];
+  mfaEnrolled: boolean | null;
+  authLastSignInAt: string | null;
+  lastRefreshAt: string | null;
+  sessionsValidAfter: string | null;
+  updatedAt: string | null;
+};
+export type UserChange = { role?: string; disabled?: boolean; revokeSessions?: true };
 export type UserPage = {
   users: ManagedUser[];
   nextCursor: string | null;
@@ -54,7 +64,7 @@ export type AuditEvent = {
   target: string;
   createdAt: string | null;
   outcome: string;
-  change: { role?: string; disabled?: boolean };
+  change: UserChange;
 };
 export type AuditPage = { events: AuditEvent[]; nextCursor: string | null };
 

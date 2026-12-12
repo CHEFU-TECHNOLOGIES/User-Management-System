@@ -108,6 +108,7 @@ export function AuditLog({
                                 <td>{event.target}</td>
                                 <td>
                                     {[
+                                        event.change.revokeSessions && "Sign out all sessions",
                                         event.change.role &&
                                             `Role: ${event.change.role}`,
                                         event.change.disabled !== undefined &&
