@@ -116,6 +116,10 @@
     background: var(--subtle);
     color: var(--muted-ink);
 }
+.status-deleted {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
 .role-badge {
     color: var(--muted-ink);
     background: var(--subtle);

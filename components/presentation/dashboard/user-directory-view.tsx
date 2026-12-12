@@ -56,7 +56,7 @@ export function UserDirectoryView({ resetFilters, exportPage, sort, nextPage, pr
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            {["All users", "Active", "Pending", "Suspended", "Unavailable"].map(
+            {["All users", "Active", "Pending", "Suspended", "Unavailable", "Deleted"].map(
               (value) => (
                 <option key={value}>{value}</option>
               ),

@@ -5,22 +5,19 @@ import { WorkspaceSettings } from "./workspace-settings";
 import { DashboardSidebar } from "@/components/presentation/dashboard/dashboard-sidebar";
 import { DashboardHeader } from "@/components/presentation/dashboard/dashboard-header";
 import { DashboardWelcome } from "@/components/client/dashboard/dashboard-welcome";
-import { UserDetailSkeleton } from "@/components/presentation/users/user-detail-skeleton";
+import { UserDirectory } from "@/components/client/dashboard/user-directory";
+import { UserDetailPage } from "@/components/client/users/user-detail-page";
 import { DashboardMetricsSkeleton } from "@/components/presentation/dashboard/dashboard-metrics-skeleton";
 import { UserGrowthChartSkeleton } from "@/components/presentation/dashboard/user-growth-chart-skeleton";
 import { RoleDistributionSkeleton } from "@/components/presentation/dashboard/role-distribution-skeleton";
-import { UserDirectorySkeleton } from "@/components/presentation/dashboard/user-directory-skeleton";
 import { AuditPanelSkeleton } from "@/components/presentation/dashboard/audit-panel-skeleton";
 import { AppsSkeleton } from "@/components/presentation/apps/apps-skeleton";
 
 const DashboardMetrics = dynamic(() => import("@/components/presentation/dashboard/dashboard-metrics").then((module) => module.DashboardMetrics), { loading: () => <DashboardMetricsSkeleton /> });
 const UserGrowthChart = dynamic(() => import("@/components/presentation/dashboard/user-growth-chart").then((module) => module.UserGrowthChart), { loading: () => <UserGrowthChartSkeleton /> });
 const RoleDistribution = dynamic(() => import("@/components/presentation/dashboard/role-distribution").then((module) => module.RoleDistribution), { loading: () => <RoleDistributionSkeleton /> });
-const UserDirectory = dynamic(() => import("@/components/client/dashboard/user-directory").then((module) => module.UserDirectory), { loading: () => <UserDirectorySkeleton /> });
 const AuditLog = dynamic(() => import("@/components/client/dashboard/audit-log").then((module) => module.AuditLog), { loading: () => <AuditPanelSkeleton /> });
 const AppsSection = dynamic(() => import("@/components/client/apps/apps-section").then((module) => module.AppsSection), { loading: () => <AppsSkeleton /> });
-
-const UserDetailPage = dynamic(() => import("@/components/client/users/user-detail-page").then((module) => module.UserDetailPage), { loading: () => <UserDetailSkeleton /> });
 
 import type { useAdminWorkspace } from "@/components/client/dashboard/use-admin-workspace";
 

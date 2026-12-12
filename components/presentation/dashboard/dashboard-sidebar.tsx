@@ -25,12 +25,26 @@ export function DashboardSidebar({
     onSignOut: () => void;
 }) {
     return (
-        <aside id="workspace-navigation" className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`} inert={isMobile && !mobileOpen}
-            role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined} aria-label="Workspace navigation">
-            <button className="icon-button mobile-close" aria-label="Close navigation" onClick={onClose}><X size={18} /></button>
+        <aside
+            id="workspace-navigation"
+            className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}
+            inert={isMobile && !mobileOpen}
+            role={mobileOpen ? "dialog" : undefined}
+            aria-modal={mobileOpen ? true : undefined}
+            aria-label="Workspace navigation"
+        >
+            <button
+                className="icon-button mobile-close"
+                aria-label="Close navigation"
+                onClick={onClose}
+            >
+                <X size={18} />
+            </button>
             <div className="brand">
-                <span className="brand-mark" aria-hidden="true">C</span>
-                <span className="brand-copy"><b>Chefu Technologies</b><small>Identity workspace</small></span>
+                <span className="brand-copy">
+                    <b>Chefu Technologies</b>
+                    <small>Identity workspace</small>
+                </span>
             </div>
             <nav aria-label="Main navigation" className="side-nav">
                 {navGroups.map((group) => (
@@ -41,7 +55,9 @@ export function DashboardSidebar({
                                 key={item.name}
                                 title={item.name}
                                 aria-label={item.name}
-                                aria-current={active === item.name ? "page" : undefined}
+                                aria-current={
+                                    active === item.name ? "page" : undefined
+                                }
                                 onClick={() => onNavigate(item.name)}
                                 className={`nav-item ${active === item.name ? "nav-active" : ""}`}
                             >
@@ -54,7 +70,12 @@ export function DashboardSidebar({
             </nav>
             <div className="sidebar-bottom">
                 <div className="user-account">
-                    <UserAvatar name={account.name} photoURL={account.photoURL} onPhotoError={onPhotoError} className="avatar-you" />
+                    <UserAvatar
+                        name={account.name}
+                        photoURL={account.photoURL}
+                        onPhotoError={onPhotoError}
+                        className="avatar-you"
+                    />
                     <div className="account-copy">
                         <b>{account.name}</b>
                         <small>Administrator</small>

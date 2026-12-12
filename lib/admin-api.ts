@@ -34,7 +34,7 @@ export type ManagedUser = {
     source: "profile" | "detected";
   } | null;
   gender: string | null;
-  status: "Active" | "Pending" | "Suspended" | "Unavailable";
+  status: "Active" | "Pending" | "Suspended" | "Unavailable" | "Deleted";
   verified: boolean;
   createdAt: string | null;
   lastLoginAt: string | null;
@@ -49,7 +49,8 @@ export type UserDetail = Omit<ManagedUser, "gender"> & {
   sessionsValidAfter: string | null;
   updatedAt: string | null;
 };
-export type UserChange = { role?: string; disabled?: boolean; revokeSessions?: true };
+export type UserChange = { role?: string; disabled?: boolean; revokeSessions?: true; countryCode?: string; appId?: string; appEnabled?: boolean };
+export type CountryOption = { code: string; name: string };
 export type DirectoryUser = Omit<ManagedUser, "gender" | "lastLoginAt" | "apps"> & {
   apps: Pick<ManagedUser["apps"][number], "id" | "name" | "enabled">[];
 };
@@ -103,7 +104,7 @@ function cachePath(path: string) {
   url.searchParams.sort();
   if (url.pathname === "/audit") return `audit:${encodeURIComponent(url.searchParams.get("target") || "*")}:${url.search}`;
   // Fetch the updated profile response once instead of reusing older pages.
-  const version = url.pathname === "/users" ? "v5:" : url.pathname === "/users/detail" ? "v1:" : "";
+  const version = url.pathname === "/users" ? "v6:" : url.pathname === "/users/detail" ? "v1:" : "";
   return `${version}${url.pathname}${url.search}`;
 }
 
@@ -139,7 +140,7 @@ async function invalidateAdminData(path: string, owner: string | null) {
   }
   if (path.startsWith('/users/')) {
     const email = owner === dataCache.identity ? dataCache.userEmail(decodeURIComponent(path.slice('/users/'.length))) : undefined;
-    const prefixes = ["v5:/users", email ? cachePath(`/users/detail?${new URLSearchParams({ email })}`) : "v1:/users/detail?", "/summary", "audit:*:"];
+    const prefixes = ["v6:/users", email ? cachePath(`/users/detail?${new URLSearchParams({ email })}`) : "v1:/users/detail?", "/summary", "audit:*:"];
     prefixes.push(email ? `audit:${encodeURIComponent(email)}:` : "audit:");
     await dataCache.invalidateResources(prefixes, owner);
     publishCacheEvent({ kind: "data", account: owner, prefixes });

@@ -1,6 +1,6 @@
 import { hideFailedImage } from "@/lib/browser-ui";
 import { useState, type KeyboardEvent } from "react";
-import { errorMessage, getCachedUser, invalidateAdminReads, type AdminAccount, type UserDetail, type UserChange } from "@/lib/admin-api";
+import { adminApi, errorMessage, getCachedUser, invalidateAdminReads, type AdminAccount, type UserDetail, type UserChange } from "@/lib/admin-api";
 import { useAdminQuery } from "../dashboard/use-admin-query";
 import { downloadCsv } from "@/lib/csv";
 
@@ -18,6 +18,7 @@ export function useUserDetailPage({
     const [tab, setTab] = useState("overview");
     const [pendingChange, setPendingChange] = useState<UserChange | null>(null);
     const [revision, setRevision] = useState(0);
+    const [sendingVerification, setSendingVerification] = useState(false);
     const path = `/users/detail?${new URLSearchParams({ email })}`;
     const query = useAdminQuery<UserDetail>(path, onAccessError);
     const user = query.data;
@@ -49,6 +50,29 @@ export function useUserDetailPage({
         try { await query.readLatest(); }
         catch { /* A partial failure stays visible; never auto-repeat a mutation. */ }
         setRevision((value) => value + 1);
+    }
+
+    async function sendVerificationEmail() {
+        if (!user?.uid || sendingVerification) return;
+        setSendingVerification(true);
+        try {
+            const result = await adminApi<{ sent: boolean; verified: boolean }>(
+                `/users/${encodeURIComponent(user.uid)}/verification-email`,
+                { method: "POST" },
+            );
+            if (result.sent) {
+                notify(`Verification email sent to ${user.email}.`);
+                await refresh();
+            } else if (result.verified) {
+                notify("This email is already verified.");
+                await refresh();
+            }
+        } catch (error) {
+            onAccessError(error);
+            notify(errorMessage(error));
+        } finally {
+            setSendingVerification(false);
+        }
     }
 
     async function copy(value: string, label: string) {
@@ -91,5 +115,5 @@ export function useUserDetailPage({
 
   const copyProfileLink = () => copy(window.location.href, "Profile link");
 
-  return { onTabKeyDown, onPhotoError: hideFailedImage, copyProfileLink, email, account, onAccessError, tab, setTab, pendingChange, setPendingChange, revision, user, preview, loading, refreshing, error, refresh, afterUpdate, copy, exportProfile };
+  return { onTabKeyDown, onPhotoError: hideFailedImage, copyProfileLink, email, account, onAccessError, notify, tab, setTab, pendingChange, setPendingChange, revision, user, preview, loading, refreshing, sendingVerification, sendVerificationEmail, error, refresh, afterUpdate, copy, exportProfile };
 }

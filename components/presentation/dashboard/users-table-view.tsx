@@ -21,8 +21,12 @@ export function UsersTableView({
   sortBy,
   descending,
   onSort,
+  prefetch,
   onRowClick,
-}: UsersTableProps & { onRowClick: (event: import("react").MouseEvent<HTMLTableRowElement>, email: string) => void }) {
+}: UsersTableProps & {
+  prefetch: (email: string) => void;
+  onRowClick: (event: import("react").MouseEvent<HTMLTableRowElement>, email: string) => void;
+}) {
   return (
     <div className="table-scroll" role="region" tabIndex={0} aria-label="Accounts table">
       <table className="users-table">
@@ -65,7 +69,9 @@ export function UsersTableView({
         <tbody>
           {people.map((person) => (
             <tr key={person.email} className="user-clickable-row"
-              onClick={(event) => onRowClick(event, person.email)}>
+              onClick={(event) => onRowClick(event, person.email)}
+              onPointerEnter={() => prefetch(person.email)}
+              onFocus={() => prefetch(person.email)}>
               <td>
                 <div className="person-cell">
                   <UserAvatar name={person.name} />

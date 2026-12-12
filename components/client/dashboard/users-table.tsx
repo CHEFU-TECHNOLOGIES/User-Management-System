@@ -2,5 +2,6 @@ import { UsersTableView, type UsersTableProps } from "@/components/presentation/
 import { useUserRowNavigation } from "./use-user-row-navigation";
 
 export function UsersTable(props: UsersTableProps) {
-    return <UsersTableView {...props} onRowClick={useUserRowNavigation()} />;
+    const navigation = useUserRowNavigation();
+    return <UsersTableView {...props} {...navigation} />;
 }

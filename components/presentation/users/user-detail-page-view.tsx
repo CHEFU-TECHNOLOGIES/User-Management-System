@@ -1,42 +1,89 @@
+import type { useUserDetailPage } from "@/components/client/users/use-user-detail-page";
+import { UserManagementActions } from "@/components/client/users/user-management-actions";
+import { UserApps } from "@/components/presentation/dashboard/user-apps";
+import { ActionLoadingSkeleton } from "@/components/presentation/ui/action-loading-skeleton";
 import { UserAvatar } from "@/components/presentation/users/user-avatar";
+import { UserDetailPreview } from "@/components/presentation/users/user-detail-preview";
+import { UserDetailSkeleton } from "@/components/presentation/users/user-detail-skeleton";
+import "@/components/presentation/users/user-detail.css";
+import { UserHistorySkeleton } from "@/components/presentation/users/user-history-skeleton";
+import { UserMutationPending } from "@/components/presentation/users/user-mutation-pending";
+import { UserProfile } from "@/components/presentation/users/user-profile";
+import { UserStatusBadge } from "@/components/presentation/users/user-status-badge";
+import { detailTime } from "@/lib/user-presentation";
+import {
+    ArrowLeft,
+    ArrowUpRight,
+    CheckCircle2,
+    Copy,
+    Download,
+    Layers3,
+    RefreshCw,
+    ShieldCheck,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, CheckCircle2, Copy, Download, Layers3, RefreshCw, ShieldCheck } from "lucide-react";
-import { initials } from "@/lib/format";
-import { UserApps } from "@/components/presentation/dashboard/user-apps";
-import { UserManagementActions } from "@/components/client/users/user-management-actions";
-import { UserMutationPending } from "@/components/presentation/users/user-mutation-pending";
-import { UserDetailPreview } from "@/components/presentation/users/user-detail-preview";
-import { UserProfile } from "@/components/presentation/users/user-profile";
-import { detailTime } from "@/lib/user-presentation";
-import { UserDetailSkeleton } from "@/components/presentation/users/user-detail-skeleton";
-import { ActionLoadingSkeleton } from "@/components/presentation/ui/action-loading-skeleton";
-import { UserHistorySkeleton } from "@/components/presentation/users/user-history-skeleton";
-import "@/components/presentation/users/user-detail.css";
-const UserHistory = dynamic(() => import("@/components/client/users/user-history").then((module) => module.UserHistory), { loading: () => <UserHistorySkeleton /> });
-import type { useUserDetailPage } from "@/components/client/users/use-user-detail-page";
+const UserHistory = dynamic(
+    () =>
+        import("@/components/client/users/user-history").then(
+            (module) => module.UserHistory,
+        ),
+    { loading: () => <UserHistorySkeleton /> },
+);
 
-export function UserDetailPageView({ onTabKeyDown, onPhotoError, copyProfileLink, email, account, onAccessError, tab, setTab, pendingChange, setPendingChange, revision, user, preview, loading, refreshing, error, refresh, afterUpdate, copy, exportProfile }: ReturnType<typeof useUserDetailPage>) {
+export function UserDetailPageView({
+    onTabKeyDown,
+    onPhotoError,
+    copyProfileLink,
+    email,
+    account,
+    onAccessError,
+    notify,
+    tab,
+    setTab,
+    pendingChange,
+    setPendingChange,
+    revision,
+    user,
+    preview,
+    loading,
+    refreshing,
+    sendingVerification,
+    sendVerificationEmail,
+    error,
+    refresh,
+    afterUpdate,
+    copy,
+    exportProfile,
+}: ReturnType<typeof useUserDetailPage>) {
     return (
         <div className="user-detail-page">
             <div className="detail-topline">
                 <Link href="/?section=Users" className="detail-back">
                     <ArrowLeft size={15} /> All users
                 </Link>
-                <a href="#account-controls" className="detail-back">Manage access <ShieldCheck size={14} /></a>
+               
             </div>
             {loading ? (
-                preview ? <UserDetailPreview user={preview} /> : <UserDetailSkeleton />
+                preview ? (
+                    <UserDetailPreview user={preview} />
+                ) : (
+                    <UserDetailSkeleton />
+                )
             ) : (
                 user && (
                     <>
                         <section className="panel user-hero">
                             <div className="user-hero-accent" />
                             <div className="user-hero-content">
-                                <UserAvatar name={user.name} photoURL={user.photoURL} onPhotoError={onPhotoError} className="user-profile-avatar" />
+                                <UserAvatar
+                                    name={user.name}
+                                    photoURL={user.photoURL}
+                                    onPhotoError={onPhotoError}
+                                    className="user-profile-avatar"
+                                />
                                 <div className="user-hero-identity">
                                     <div className="detail-button-row">
-                                       
                                         {user.uid === account.uid && (
                                             <span className="detail-chip">
                                                 You
@@ -46,20 +93,29 @@ export function UserDetailPageView({ onTabKeyDown, onPhotoError, copyProfileLink
                                     <h1>{user.name}</h1>
                                     <p>{user.email}</p>
                                     <div className="detail-button-row">
-                                        <span
-                                            className={`status-pill status-${user.status.toLowerCase()}`}
-                                        >
-                                            <i />
-                                            {user.status}
-                                        </span>
+                                        <UserStatusBadge status={user.status} />
                                         <span className="detail-chip">
                                             {user.verified ? (
                                                 <>
                                                     <CheckCircle2 size={12} />{" "}
                                                     Email verified
                                                 </>
+                                            ) : user.uid ? (
+                                                <button
+                                                    type="button"
+                                                    className="detail-chip detail-chip-action"
+                                                    disabled={sendingVerification}
+                                                    onClick={() =>
+                                                        void sendVerificationEmail()
+                                                    }
+                                                    title="Send a verification email"
+                                                >
+                                                    {sendingVerification
+                                                        ? "Sending..."
+                                                        : "Email unverified"}
+                                                </button>
                                             ) : (
-                                                "Email unverified"
+                                                "Email verification unavailable"
                                             )}
                                         </span>
                                         {user.roles.map((role) => (
@@ -99,7 +155,11 @@ export function UserDetailPageView({ onTabKeyDown, onPhotoError, copyProfileLink
                                         onClick={() => void refresh()}
                                     >
                                         <RefreshCw size={14} />
-                                        {refreshing ? <ActionLoadingSkeleton label="Refreshing account" /> : "Refresh"}
+                                        {refreshing ? (
+                                            <ActionLoadingSkeleton label="Refreshing account" />
+                                        ) : (
+                                            "Refresh"
+                                        )}
                                     </button>
                                 </div>
                             </div>
@@ -156,7 +216,9 @@ export function UserDetailPageView({ onTabKeyDown, onPhotoError, copyProfileLink
                                 </div>
                             </div>
                         </section>
-                        {pendingChange && <UserMutationPending change={pendingChange} />}
+                        {pendingChange && (
+                            <UserMutationPending change={pendingChange} />
+                        )}
                         <div className="user-workspace-grid">
                             <div className="user-workspace-main">
                                 <nav
@@ -175,11 +237,14 @@ export function UserDetailPageView({ onTabKeyDown, onPhotoError, copyProfileLink
                                     ].map(([value, label]) => (
                                         <button
                                             key={value}
-                                            id={`user-tab-${value}`} role="tab"
+                                            id={`user-tab-${value}`}
+                                            role="tab"
                                             aria-controls={`user-panel-${value}`}
                                             aria-selected={tab === value}
                                             tabIndex={tab === value ? 0 : -1}
-                                            onKeyDown={(event) => onTabKeyDown(event, value)}
+                                            onKeyDown={(event) =>
+                                                onTabKeyDown(event, value)
+                                            }
                                             aria-current={
                                                 tab === value
                                                     ? "page"
@@ -191,45 +256,64 @@ export function UserDetailPageView({ onTabKeyDown, onPhotoError, copyProfileLink
                                         </button>
                                     ))}
                                 </nav>
-                                <div role="tabpanel" id={`user-panel-${tab}`} aria-labelledby={`user-tab-${tab}`} tabIndex={0}>
-                                {tab === "overview" && (
-                                    <UserProfile user={user} />
-                                )}
-                                {tab === "security" && <UserProfile user={user} section="security" />}
-                                {tab === "apps" && (
-                                    <section className="panel user-profile-panel">
-                                        <div className="detail-section-title">
-                                            <Layers3 size={18} />
-                                            <h2>Across the ecosystem</h2>
-                                        </div>
-                                        <p className="detail-muted">
-                                            Apps this user has signed in to.
-                                            Revoked connections remain as
-                                            history.
-                                        </p>
-                                        <UserApps apps={user.apps} detailed />
-                                        {!user.apps.length && (
-                                            <div className="detail-empty">
-                                                <Layers3 size={28} />
-                                                <h3>No app activity yet</h3>
-                                                <p>
-                                                    Connections appear after the
-                                                    user signs in to a Chefu
-                                                    app.
-                                                </p>
+                                <div
+                                    role="tabpanel"
+                                    id={`user-panel-${tab}`}
+                                    aria-labelledby={`user-tab-${tab}`}
+                                    tabIndex={0}
+                                >
+                                    {tab === "overview" && (
+                                        <UserProfile
+                                            user={user}
+                                            onUpdated={afterUpdate}
+                                            notify={notify}
+                                        />
+                                    )}
+                                    {tab === "security" && (
+                                        <UserProfile
+                                            user={user}
+                                            section="security"
+                                            onUpdated={afterUpdate}
+                                            notify={notify}
+                                        />
+                                    )}
+                                    {tab === "apps" && (
+                                        <section className="panel user-profile-panel">
+                                            <div className="detail-section-title">
+                                                <Layers3 size={18} />
+                                                <h2>Across the ecosystem</h2>
                                             </div>
-                                        )}
-                                    </section>
-                                )}
-                                {tab === "history" && (
-                                    <UserHistory
-                                        enabled={!pendingChange}
-                                        key={`${email}:${revision}`}
-                                        email={email}
-                                        revision={revision}
-                                        onAccessError={onAccessError}
-                                    />
-                                )}
+                                            <p className="detail-muted">
+                                                Apps this user has signed in to.
+                                                Revoked connections remain as
+                                                history.
+                                            </p>
+                                            <UserApps
+                                                apps={user.apps}
+                                                detailed
+                                            />
+                                            {!user.apps.length && (
+                                                <div className="detail-empty">
+                                                    <Layers3 size={28} />
+                                                    <h3>No app activity yet</h3>
+                                                    <p>
+                                                        Connections appear after
+                                                        the user signs in to a
+                                                        Chefu app.
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </section>
+                                    )}
+                                    {tab === "history" && (
+                                        <UserHistory
+                                            enabled={!pendingChange}
+                                            key={`${email}:${revision}`}
+                                            email={email}
+                                            revision={revision}
+                                            onAccessError={onAccessError}
+                                        />
+                                    )}
                                 </div>
                                 <div className="detail-footnote">
                                     <ShieldCheck size={14} />

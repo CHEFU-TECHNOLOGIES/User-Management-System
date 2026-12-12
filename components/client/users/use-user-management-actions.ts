@@ -11,6 +11,7 @@ export function useUserManagementActions({ user, currentUid, onUpdated, onAccess
 }) {
   const initialRole = roles.find((role) => user.roles.some((value) => value.toLowerCase() === role)) || "user";
   const [role, setRole] = useState(initialRole);
+  const [selectedAppId, setSelectedAppId] = useState(user.apps[0]?.id || "");
   const [pending, setPending] = useState<{ title: string; description: string; change: UserChange } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,11 +48,18 @@ export function useUserManagementActions({ user, currentUid, onUpdated, onAccess
 
   const reviewRole = () => setPending({ title: "Change role", description: `Change ${user.email} to ${role}. Existing sessions will be signed out.`, change: { role } });
   const reviewSessions = () => setPending({ title: "Sign out all sessions", description: `Revoke existing sessions for ${user.email} across supported platforms.`, change: { revokeSessions: true } });
-  const reviewAvailability = () => setPending({
-    title: user.status === "Suspended" ? "Enable account" : "Suspend account",
-    description: user.status === "Suspended" ? `Restore sign-in access for ${user.email}.` : `Block sign-in for ${user.email} and revoke their sessions.`,
-    change: { disabled: user.status !== "Suspended" },
-  });
+  const selectedApp = user.apps.find((app) => app.id === selectedAppId);
+  const reviewAvailability = () => {
+    if (!selectedApp) return;
+    const enable = !selectedApp.enabled;
+    setPending({
+      title: `${enable ? "Enable" : "Suspend"} ${selectedApp.name} access`,
+      description: enable
+        ? `Restore ${selectedApp.name} access for ${user.email}.`
+        : `Suspend ${selectedApp.name} access for ${user.email} and email them about it. Other Chefu apps remain available.`,
+      change: { appId: selectedApp.id, appEnabled: enable },
+    });
+  };
 
-  return { reviewRole, reviewSessions, reviewAvailability, user, initialRole, role, setRole, pending, setPending, busy, error, success, blocked, apply };
+  return { reviewRole, reviewSessions, reviewAvailability, user, initialRole, role, setRole, selectedAppId, setSelectedAppId, selectedApp, pending, setPending, busy, error, success, blocked, apply };
 }
