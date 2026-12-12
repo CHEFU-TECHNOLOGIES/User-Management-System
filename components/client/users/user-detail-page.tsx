@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -26,7 +27,9 @@ import { UserManagementActions } from "./user-management-actions";
 import { UserProfile, detailTime } from "./user-profile";
 import { UserDetailSkeleton } from "./user-detail-skeleton";
 import { ActionLoadingSkeleton } from "../ui/action-loading-skeleton";
-import { UserHistory } from "./user-history";
+import { UserHistorySkeleton } from "./user-history-skeleton";
+
+const UserHistory = dynamic(() => import("./user-history").then((module) => module.UserHistory), { loading: () => <UserHistorySkeleton /> });
 import "./user-detail.css";
 
 export function UserDetailPage({

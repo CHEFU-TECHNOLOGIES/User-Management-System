@@ -14,17 +14,23 @@ export function useDashboard(includeSummary = true) {
   const [account, setAccount] = useState<AdminAccount | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [access, setAccess] = useState<number | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  const [summaryError, setSummaryError] = useState("");
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [summaryLoading, setSummaryLoading] = useState(false);
   const [days, setDays] = useState(30);
   const [revision, setRevision] = useState(0);
+  const changeDays = useCallback((value: number) => {
+    if (value === days) return;
+    setSummary(null);
+    setDays(value);
+  }, [days]);
   const reload = useCallback(async () => {
-    setLoading(true);
+    setSessionLoading(true);
     await invalidateAdminReads();
     setRevision((value) => value + 1);
   }, []);
   const refreshData = useCallback(() => {
-    // The API client already invalidated and persisted the mutation's changes.
     setRevision((value) => value + 1);
   }, []);
   const handleAccess = useCallback((error: unknown) => {
@@ -39,50 +45,64 @@ export function useDashboard(includeSummary = true) {
       setAccount(null);
       setSummary(null);
       setAccess(401);
-      setLoading(false);
+      setSessionLoading(false);
+      setSummaryLoading(false);
     };
     window.addEventListener("chefu-admin-session-cleared", clear);
-    return () =>
-      window.removeEventListener("chefu-admin-session-cleared", clear);
+    return () => window.removeEventListener("chefu-admin-session-cleared", clear);
   }, []);
 
+  // Validate identity independently of analytics. Changing tabs or chart range
+  // must not reset the account or hold the directory behind a summary request.
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setSummary(null);
-    void (async () => {
-      try {
-        const account = await adminApi<AdminAccount>("/session", {
-          signal: controller.signal,
-        });
+    setSessionLoading(true);
+    setSessionError("");
+    void adminApi<AdminAccount>("/session", { signal: controller.signal })
+      .then((data) => {
         if (controller.signal.aborted) return;
-        setAccount(account);
+        setAccount(data);
         setAccess(null);
-        if (!includeSummary) return;
-        const summary = await adminApi<Summary>(`/summary?days=${days}`, {
-          signal: controller.signal,
-        });
-        if (!controller.signal.aborted) setSummary(summary);
-      } catch (error) {
+      })
+      .catch((error) => {
         if (controller.signal.aborted) return;
         handleAccess(error);
-        setError(errorMessage(error));
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    })();
+        setSessionError(errorMessage(error));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSessionLoading(false);
+      });
     return () => controller.abort();
-  }, [days, revision, handleAccess, includeSummary]);
+  }, [revision, handleAccess]);
+
+  useEffect(() => {
+    if (!includeSummary || !account) return;
+    const controller = new AbortController();
+    setSummaryLoading(true);
+    setSummaryError("");
+    void adminApi<Summary>(`/summary?days=${days}`, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setSummary(data);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        handleAccess(error);
+        setSummaryError(errorMessage(error));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSummaryLoading(false);
+      });
+    return () => controller.abort();
+  }, [account?.uid, days, revision, includeSummary, handleAccess]);
 
   return {
     account,
     summary,
     access,
-    error,
-    loading,
+    error: sessionError || (includeSummary ? summaryError : ""),
+    loading: sessionLoading || (includeSummary && summaryLoading),
     days,
-    setDays,
+    setDays: changeDays,
     reload,
     refreshData,
     revision,

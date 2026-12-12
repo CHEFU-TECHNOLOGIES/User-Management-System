@@ -1,29 +1,41 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { openAccount } from "@/lib/admin-api";
+import { adminApi, openAccount } from "@/lib/admin-api";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { DashboardHeader } from "./dashboard-header";
 import { DashboardWelcome } from "./dashboard-welcome";
-import { DashboardMetrics } from "./dashboard-metrics";
-import { UserGrowthChart } from "./user-growth-chart";
-import { RoleDistribution } from "./role-distribution";
-import { UserDirectory } from "./user-directory";
-import { AuditLog } from "./audit-log";
 import { useDashboard } from "./use-dashboard";
 import { SessionSkeleton } from "./session-skeleton";
 import { UserDetailSkeleton } from "../users/user-detail-skeleton";
-import { AppsSection } from "../apps/apps-section";
+import { DashboardMetricsSkeleton } from "./dashboard-metrics-skeleton";
+import { UserGrowthChartSkeleton } from "./user-growth-chart-skeleton";
+import { RoleDistributionSkeleton } from "./role-distribution-skeleton";
+import { UserDirectorySkeleton } from "./user-directory-skeleton";
+import { AuditPanelSkeleton } from "./audit-panel-skeleton";
+import { AppsSkeleton } from "../apps/apps-skeleton";
+
+const DashboardMetrics = dynamic(() => import("./dashboard-metrics").then((module) => module.DashboardMetrics), { loading: () => <DashboardMetricsSkeleton /> });
+const UserGrowthChart = dynamic(() => import("./user-growth-chart").then((module) => module.UserGrowthChart), { loading: () => <UserGrowthChartSkeleton /> });
+const RoleDistribution = dynamic(() => import("./role-distribution").then((module) => module.RoleDistribution), { loading: () => <RoleDistributionSkeleton /> });
+const UserDirectory = dynamic(() => import("./user-directory").then((module) => module.UserDirectory), { loading: () => <UserDirectorySkeleton /> });
+const AuditLog = dynamic(() => import("./audit-log").then((module) => module.AuditLog), { loading: () => <AuditPanelSkeleton /> });
+const AppsSection = dynamic(() => import("../apps/apps-section").then((module) => module.AppsSection), { loading: () => <AppsSkeleton /> });
 
 const UserDetailPage = dynamic(() => import("../users/user-detail-page").then((module) => module.UserDetailPage), { loading: () => <UserDetailSkeleton /> });
 
 export function AdminDashboard({ userEmail }: { userEmail?: string }) {
-    const dashboard = useDashboard(!userEmail);
+    const router = useRouter();
+    const [active, setActive] = useState(userEmail ? "Users" : "Overview");
+    const [sectionReady, setSectionReady] = useState(!!userEmail);
+    const showAnalytics = sectionReady && (active === "Overview" || active === "Analytics");
+    const showUsers = sectionReady && ["Overview", "Users", "Roles & permissions"].includes(active);
+    const dashboard = useDashboard(!userEmail && showAnalytics);
     const { account, summary, access, error, loading, reload, handleAccess } =
         dashboard;
-    const [active, setActive] = useState(userEmail ? "Users" : "Overview");
     const [auditVisited, setAuditVisited] = useState(false);
     const [auditRevision, setAuditRevision] = useState(dashboard.revision);
     const [dark, setDark] = useState(false);
@@ -37,7 +49,16 @@ export function AdminDashboard({ userEmail }: { userEmail?: string }) {
             setActive(section);
             if (section === "Audit logs") setAuditVisited(true);
         }
-    }, []);
+        setSectionReady(true);
+    }, [userEmail]);
+    // Start only the requested view's read while its component bundle downloads.
+    // adminApi gates this on the shared session and deduplicates with the mounted view.
+    useEffect(() => {
+        const path = userEmail
+            ? `/users/detail?${new URLSearchParams({ email: userEmail })}`
+            : showUsers ? `/users?${new URLSearchParams({ limit: "25", search: "", cursor: "" })}` : null;
+        if (path) void adminApi(path).catch(() => { /* The view displays the cached error and retry control. */ });
+    }, [userEmail, showUsers]);
     useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
     const toggleTheme = () =>
         setDark((current) => {
@@ -57,7 +78,7 @@ export function AdminDashboard({ userEmail }: { userEmail?: string }) {
         return (
             <main className="access-screen">
                 <section className="panel access-panel">
-                    <h1>CT User Management</h1>
+                    <h1>User Management</h1>
                     {loading ? (
                         <SessionSkeleton />
                     ) : (
@@ -91,12 +112,6 @@ export function AdminDashboard({ userEmail }: { userEmail?: string }) {
             </main>
         );
 
-    const showAnalytics = active === "Overview" || active === "Analytics";
-    const showUsers = [
-        "Overview",
-        "Users",
-        "Roles & permissions",
-    ].includes(active);
     return (
         <div className={`app-shell ${dark ? "theme-dark" : ""}`}>
             <DashboardSidebar
@@ -104,11 +119,12 @@ export function AdminDashboard({ userEmail }: { userEmail?: string }) {
                 account={account}
                 mobileOpen={mobileOpen}
                 onNavigate={(name) => {
-                    setActive(name);
                     if (userEmail) {
-                        window.location.assign(`/?section=${encodeURIComponent(name)}`);
+                        setMobileOpen(false);
+                        router.push(`/?section=${encodeURIComponent(name)}`);
                         return;
                     }
+                    setActive(name);
                     if (name === "Audit logs") {
                         setAuditVisited(true);
                         setAuditRevision(dashboard.revision);
@@ -155,15 +171,15 @@ export function AdminDashboard({ userEmail }: { userEmail?: string }) {
                     {userEmail && <UserDetailPage email={userEmail} account={account} onAccessError={handleAccess} notify={notify} />}
                     {!userEmail && showAnalytics && (
                         <>
-                            <DashboardMetrics summary={summary} loading={loading} />
+                            <DashboardMetrics summary={summary} loading={loading && !summary} />
                             <section className="analytics-grid">
                                 <UserGrowthChart
-                                    loading={loading}
+                                    loading={loading && !summary}
                                     summary={summary}
                                     days={dashboard.days}
                                     onRangeChange={dashboard.setDays}
                                 />
-                                <RoleDistribution summary={summary} loading={loading} />
+                                <RoleDistribution summary={summary} loading={loading && !summary} />
                             </section>
                         </>
                     )}

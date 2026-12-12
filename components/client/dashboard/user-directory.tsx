@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 import {
   adminApi,
@@ -10,6 +10,9 @@ import {
   type UserPage,
 } from "@/lib/admin-api";
 import { downloadCsv } from "@/lib/csv";
+import { useUserSearch } from "./use-user-search";
+import { UserSearchSkeleton } from "./user-search-skeleton";
+import "./user-search.css";
 import { UsersTableSkeleton } from "./users-table-skeleton";
 import { UsersTable } from "./users-table";
 import { countryLabel } from "./user-country";
@@ -24,9 +27,7 @@ export function UserDirectory({
   onAccessError,
   notify,
 }: Props) {
-  const [result, setResult] = useState<UserPage | null>(null);
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+  const [result, setResult] = useState<(UserPage & { path: string; search: string }) | null>(null);
   const [status, setStatus] = useState("All users");
   const [role, setRole] = useState("All roles");
   const [sortBy, setSortBy] = useState<"name" | "createdAt">("name");
@@ -34,6 +35,11 @@ export function UserDirectory({
   const [total, setTotal] = useState<number | null>(null);
   const [cursors, setCursors] = useState<string[]>([""]);
   const [page, setPage] = useState(0);
+  const resetPage = useCallback(() => {
+    setPage(0);
+    setCursors([""]);
+  }, []);
+  const { query, search, normalizedQuery, changeQuery, submit } = useUserSearch(resetPage);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -41,25 +47,14 @@ export function UserDirectory({
   const readPath = `/users?${new URLSearchParams({ limit: "25", search, cursor })}`;
 
   useEffect(() => {
-    if (query.trim() === search) return;
-    const timer = window.setTimeout(() => {
-      setSearch(query.trim());
-      setPage(0);
-      setCursors([""]);
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [query, search]);
-
-  useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    setResult(null);
     if (!cursor) setTotal(null);
     void adminApi<UserPage>(readPath, { signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted) {
-          setResult(data);
+          setResult({ ...data, path: readPath, search });
           if (data.total !== null) setTotal(data.total);
         }
       })
@@ -77,6 +72,7 @@ export function UserDirectory({
   const people = useMemo(() => {
     const filtered = (result?.users || []).filter(
       (person) =>
+        person.email.toLowerCase().startsWith(normalizedQuery) &&
         (status === "All users" || person.status === status) &&
         (role === "All roles" || person.roles.includes(role)),
     );
@@ -89,8 +85,11 @@ export function UserDirectory({
       if (Number.isNaN(bCreated)) return -1;
       return (descending ? -1 : 1) * (aCreated - bCreated);
     });
-  }, [result, status, role, sortBy, descending]);
-  const waiting = loading || query.trim() !== search;
+  }, [result, normalizedQuery, status, role, sortBy, descending]);
+  const waiting = loading || normalizedQuery !== search;
+  const isCurrentResult = result?.path === readPath;
+  const showSearchPreview = waiting && people.length > 0 &&
+    (normalizedQuery !== search || result?.search !== search);
 
   return (
     <section className="panel directory-card" aria-busy={waiting}>
@@ -98,7 +97,7 @@ export function UserDirectory({
         <div>
           <div className="title-with-badge">
             <h2>Accounts</h2>
-            {total !== null && (
+            {total !== null && !waiting && (
               <span className="total-badge">{formatNumber(total)}</span>
             )}
           </div>
@@ -144,13 +143,21 @@ export function UserDirectory({
         <label className="table-search">
           <Search size={16} />
           <input
+            type="search"
             aria-label="Search users by email prefix"
             placeholder="Search by email…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => changeQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
           />
         </label>
         <div className="toolbar-right">
+          {waiting && result && <UserSearchSkeleton />}
           <select
             className="select-button"
             aria-label="Filter status on this page"
@@ -191,7 +198,7 @@ export function UserDirectory({
           </button>
         </div>
       )}
-      {loading ? (
+      {waiting && !showSearchPreview ? (
         <UsersTableSkeleton />
       ) : !error || result ? (
         <UsersTable
@@ -230,7 +237,7 @@ export function UserDirectory({
           </button>
           <button
             className="page-button"
-            disabled={waiting || !result?.nextCursor}
+            disabled={waiting || !isCurrentResult || !result?.nextCursor}
             onClick={() => {
               if (result?.nextCursor) {
                 setCursors((current) => [

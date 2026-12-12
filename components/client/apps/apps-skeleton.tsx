@@ -1,5 +1,7 @@
 "use client";
 
+import "./apps.css";
+
 export function AppsSkeleton() {
     return (
         <div
